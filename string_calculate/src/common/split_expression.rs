@@ -1,4 +1,4 @@
-use super::primitives::{Brace, Number, Operator, Primitive};
+use super::primitives::{Brace, Operator, Primitive};
 use std::fmt::Display;
 
 enum SplitExpressionState {
@@ -16,7 +16,7 @@ pub struct SubExpression<'a> {
 #[derive(Debug, PartialEq)]
 pub enum SplitExressionResult<'a> {
     SubExpression(SubExpression<'a>),
-    Number(&'a Number),
+    Number(f32),
 }
 
 impl<'a> Display for SubExpression<'a> {
@@ -39,9 +39,7 @@ impl<'a> Display for SubExpression<'a> {
     }
 }
 
-pub fn split_expression<'a>(
-    primitives: &'a [Primitive],
-) -> Result<SplitExressionResult<'a>, String> {
+pub fn split_expression<'a>(primitives: &'a [Primitive]) -> SplitExressionResult<'a> {
     //нужно найти оператор с наименьшим приоритетом
     let mut state: SplitExpressionState = SplitExpressionState::Default;
     let mut braces_stack: Vec<Brace> = Vec::new();
@@ -62,7 +60,8 @@ pub fn split_expression<'a>(
                     continue;
                 }
                 None => {
-                    return Err("Braces stack error".to_string());
+                    //unwrap_braces guarrantee safety
+                    continue;
                 }
             },
             Primitive::Operator(operator) => {
@@ -99,24 +98,27 @@ pub fn split_expression<'a>(
 
     let Some(min_operator_reverse_index) = min_operator_reverse_index else {
         return match primitives.first() {
-            Some(Primitive::Number(n)) => Ok(SplitExressionResult::Number(n)),
-            _ => Err("unreachable".to_string()),
+            Some(Primitive::Number(n)) => SplitExressionResult::Number(*n),
+            _ => {
+                panic!("unreachable first primitive");
+            }
         };
     };
 
     let Some(min_operator) = min_operator else {
-        return Err("no min operator".to_string());
+        eprintln!("unreachable");
+        panic!("unreachable min operator");
     };
 
     let absolute_index = primitives.len() - min_operator_reverse_index;
     let left = &primitives[..absolute_index - 1];
     let right = &primitives[absolute_index..];
 
-    Ok(SplitExressionResult::SubExpression(SubExpression {
+    SplitExressionResult::SubExpression(SubExpression {
         left,
         right,
         operator: &min_operator,
-    }))
+    })
 }
 
 #[cfg(test)]
@@ -126,35 +128,27 @@ mod tests {
     #[test]
     fn simple_expression() {
         let primitives = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
         ];
 
         let expect = SplitExressionResult::SubExpression(SubExpression {
-            left: &[Primitive::Number(Number::Integer(1))],
-            right: &[Primitive::Number(Number::Integer(2))],
+            left: &[Primitive::Number(1f32)],
+            right: &[Primitive::Number(2f32)],
             operator: &Operator::Addition,
         });
 
-        let Ok(result) = split_expression(&primitives) else {
-            assert!(false);
-            return;
-        };
-
+        let result = split_expression(&primitives);
         assert_eq!(result, expect);
     }
 
     #[test]
     fn simple_value() {
-        let primitives = [Primitive::Number(Number::Integer(1))];
-        let expect = SplitExressionResult::Number(&Number::Integer(1));
+        let primitives = [Primitive::Number(1f32)];
+        let expect = SplitExressionResult::Number(1f32);
 
-        let Ok(result) = split_expression(&primitives) else {
-            assert!(false);
-            return;
-        };
-
+        let result = split_expression(&primitives);
         assert_eq!(result, expect);
     }
 
@@ -162,59 +156,51 @@ mod tests {
     fn expression_with_braces() {
         let primitives = [
             Primitive::Brace(Brace::Start),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
             Primitive::Brace(Brace::End),
             Primitive::Operator(Operator::Multiplication),
-            Primitive::Number(Number::Integer(3)),
+            Primitive::Number(3f32),
         ];
 
         let expect = SplitExressionResult::SubExpression(SubExpression {
             left: &[
                 Primitive::Brace(Brace::Start),
-                Primitive::Number(Number::Integer(1)),
+                Primitive::Number(1f32),
                 Primitive::Operator(Operator::Addition),
-                Primitive::Number(Number::Integer(2)),
+                Primitive::Number(2f32),
                 Primitive::Brace(Brace::End),
             ],
-            right: &[Primitive::Number(Number::Integer(3))],
+            right: &[Primitive::Number(3f32)],
             operator: &Operator::Multiplication,
         });
 
-        let Ok(result) = split_expression(&primitives) else {
-            assert!(false);
-            return;
-        };
-
+        let result = split_expression(&primitives);
         assert_eq!(result, expect);
     }
 
     #[test]
     fn expression_with_priorities() {
         let primitives = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(3)),
+            Primitive::Number(3f32),
         ];
 
         let expect = SplitExressionResult::SubExpression(SubExpression {
             left: &[
-                Primitive::Number(Number::Integer(1)),
+                Primitive::Number(1f32),
                 Primitive::Operator(Operator::Addition),
-                Primitive::Number(Number::Integer(2)),
+                Primitive::Number(2f32),
             ],
-            right: &[Primitive::Number(Number::Integer(3))],
+            right: &[Primitive::Number(3f32)],
             operator: &Operator::Addition,
         });
 
-        let Ok(result) = split_expression(&primitives) else {
-            assert!(false);
-            return;
-        };
-
+        let result = split_expression(&primitives);
         assert_eq!(result, expect);
     }
 }

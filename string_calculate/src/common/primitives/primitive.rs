@@ -1,11 +1,10 @@
 use super::Brace;
-use super::Number;
 use super::Operator;
 use std::fmt::Display;
 
 #[derive(Debug, PartialEq)]
 pub enum Primitive {
-    Number(Number),
+    Number(f32),
     Operator(Operator),
     Brace(Brace),
 }
@@ -17,10 +16,7 @@ impl Display for Primitive {
                 Brace::Start => "BraceStart".to_string(),
                 Brace::End => "BraceEnd".to_string(),
             },
-            Primitive::Number(number) => match number {
-                Number::Float(float) => format!("Float({float})"),
-                Number::Integer(integer) => format!("Integer({integer})"),
-            },
+            Primitive::Number(number) => format!("number({})", number),
             Primitive::Operator(operator) => match operator {
                 Operator::Addition => "Addition".to_string(),
                 Operator::Subtraction => "Subtraction".to_string(),

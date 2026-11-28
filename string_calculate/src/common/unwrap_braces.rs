@@ -49,20 +49,20 @@ pub fn unwrap_braces(primitives: &[Primitive]) -> &[Primitive] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::common::primitives::{Number, Operator, Primitive};
+    use crate::common::primitives::{Operator, Primitive};
 
     #[test]
     fn expression_without_braces() {
         let primitives: [Primitive; 3] = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
         ];
 
         let expect: [Primitive; 3] = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
         ];
 
         let result = unwrap_braces(&primitives);
@@ -76,16 +76,16 @@ mod tests {
     fn expression_with_braces() {
         let primitives: [Primitive; 5] = [
             Primitive::Brace(Brace::Start),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
             Primitive::Brace(Brace::End),
         ];
 
         let expect: [Primitive; 3] = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
         ];
 
         let result = unwrap_braces(&primitives);
@@ -100,17 +100,17 @@ mod tests {
         let primitives: [Primitive; 7] = [
             Primitive::Brace(Brace::Start),
             Primitive::Brace(Brace::Start),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
             Primitive::Brace(Brace::End),
             Primitive::Brace(Brace::End),
         ];
 
         let expect: [Primitive; 3] = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(2)),
+            Primitive::Number(2f32),
         ];
 
         let result = unwrap_braces(&primitives);
@@ -122,8 +122,8 @@ mod tests {
 
     #[test]
     fn value_without_braces() {
-        let primitives: [Primitive; 1] = [Primitive::Number(Number::Integer(1))];
-        let expect: [Primitive; 1] = [Primitive::Number(Number::Integer(1))];
+        let primitives: [Primitive; 1] = [Primitive::Number(1f32)];
+        let expect: [Primitive; 1] = [Primitive::Number(1f32)];
         let result = unwrap_braces(&primitives);
 
         for (i, _) in result.iter().enumerate() {
@@ -135,10 +135,10 @@ mod tests {
     fn value_with_braces() {
         let primitives: [Primitive; 3] = [
             Primitive::Brace(Brace::Start),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Brace(Brace::End),
         ];
-        let expect: [Primitive; 1] = [Primitive::Number(Number::Integer(1))];
+        let expect: [Primitive; 1] = [Primitive::Number(1f32)];
         let result = unwrap_braces(&primitives);
 
         for (i, _) in result.iter().enumerate() {
@@ -151,11 +151,11 @@ mod tests {
         let primitives: [Primitive; 5] = [
             Primitive::Brace(Brace::Start),
             Primitive::Brace(Brace::Start),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Brace(Brace::End),
             Primitive::Brace(Brace::End),
         ];
-        let expect: [Primitive; 1] = [Primitive::Number(Number::Integer(1))];
+        let expect: [Primitive; 1] = [Primitive::Number(1f32)];
         let result = unwrap_braces(&primitives);
 
         for (i, _) in result.iter().enumerate() {

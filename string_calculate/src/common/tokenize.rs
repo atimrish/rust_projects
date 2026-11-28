@@ -1,5 +1,5 @@
-use super::primitives::{Brace, Number, Primitive, ProgramError, ProgramState};
-use super::utils::{is_math_operator, parse_slice};
+use super::primitives::{Brace, Operator, Primitive, ProgramError, ProgramState};
+use super::utils::parse_slice;
 
 //TODO: Нужно посимвольно пробежаться по строке и распарсить ее на токены
 pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
@@ -46,8 +46,8 @@ pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
 
                 if char.is_ascii_whitespace() {
                     program_state = ProgramState::FinishedNumber;
-                    let integer = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-                    primitives.push(Primitive::Number(Number::Integer(integer)));
+                    let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+                    primitives.push(Primitive::Number(number));
                     continue;
                 }
 
@@ -55,18 +55,18 @@ pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
                     program_state = ProgramState::WaitingAfterCloseBrace;
                     braces_stack.pop().ok_or(ProgramError::BracesMismatch)?;
 
-                    let integer = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-                    primitives.push(Primitive::Number(Number::Integer(integer)));
+                    let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+                    primitives.push(Primitive::Number(number));
                     primitives.push(Primitive::Brace(Brace::End));
                     continue;
                 }
 
-                match is_math_operator(&char) {
+                match Operator::is(&char) {
                     Some(operator) => {
                         program_state = ProgramState::WaitingAfterOperator;
 
-                        let integer = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-                        primitives.push(Primitive::Number(Number::Integer(integer)));
+                        let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+                        primitives.push(Primitive::Number(number));
                         primitives.push(Primitive::Operator(operator));
                         continue;
                     }
@@ -82,8 +82,8 @@ pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
                 if char.is_ascii_whitespace() {
                     program_state = ProgramState::FinishedNumber;
 
-                    let float = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-                    primitives.push(Primitive::Number(Number::Float(float)));
+                    let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+                    primitives.push(Primitive::Number(number));
                     continue;
                 }
 
@@ -91,18 +91,18 @@ pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
                     program_state = ProgramState::WaitingAfterCloseBrace;
                     braces_stack.pop().ok_or(ProgramError::BracesMismatch)?;
 
-                    let float = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-                    primitives.push(Primitive::Number(Number::Float(float)));
+                    let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+                    primitives.push(Primitive::Number(number));
                     primitives.push(Primitive::Brace(Brace::End));
                     continue;
                 }
 
-                match is_math_operator(&char) {
+                match Operator::is(&char) {
                     Some(operator) => {
                         program_state = ProgramState::WaitingAfterOperator;
 
-                        let float = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-                        primitives.push(Primitive::Number(Number::Float(float)));
+                        let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+                        primitives.push(Primitive::Number(number));
                         primitives.push(Primitive::Operator(operator));
                         continue;
                     }
@@ -121,7 +121,7 @@ pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
                     continue;
                 }
 
-                match is_math_operator(&char) {
+                match Operator::is(&char) {
                     Some(operator) => {
                         program_state = ProgramState::WaitingAfterOperator;
                         primitives.push(Primitive::Operator(operator));
@@ -205,7 +205,7 @@ pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
                     continue;
                 }
 
-                match is_math_operator(&char) {
+                match Operator::is(&char) {
                     Some(operator) => {
                         program_state = ProgramState::WaitingAfterOperator;
                         primitives.push(Primitive::Operator(operator));
@@ -226,12 +226,12 @@ pub fn tokenize(expression: &str) -> Result<Vec<Primitive>, ProgramError> {
         ProgramState::Started => return Err(ProgramError::NothingGiven),
         ProgramState::FinishedNumber | ProgramState::WaitingAfterCloseBrace => (),
         ProgramState::ProcessingInteger => {
-            let integer = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-            primitives.push(Primitive::Number(Number::Integer(integer)));
+            let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+            primitives.push(Primitive::Number(number));
         }
         ProgramState::ProcessingFloat => {
-            let float = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
-            primitives.push(Primitive::Number(Number::Float(float)));
+            let number = parse_slice(trimmed, &parse_start_index, &parse_end_index)?;
+            primitives.push(Primitive::Number(number));
         }
         ProgramState::WaitingAfterFloatPoint => return Err(ProgramError::UnexpectedCharacter('.')),
         ProgramState::WaitingAfterNegation => return Err(ProgramError::UnexpectedCharacter('-')),
@@ -255,9 +255,9 @@ mod tests {
     fn simple_expression() {
         let expression = "1 + 1";
         let expect = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
         ];
 
         let Ok(result) = tokenize(expression) else {
@@ -271,7 +271,7 @@ mod tests {
     #[test]
     fn simple_value() {
         let expression = "1";
-        let expect = [Primitive::Number(Number::Integer(1))];
+        let expect = [Primitive::Number(1f32)];
 
         let Ok(result) = tokenize(expression) else {
             assert!(false);
@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn negative_integer() {
         let expression = "-1";
-        let expect = [Primitive::Number(Number::Integer(-1))];
+        let expect = [Primitive::Number(-1f32)];
 
         let Ok(result) = tokenize(expression) else {
             assert!(false);
@@ -297,7 +297,7 @@ mod tests {
     #[test]
     fn negative_float() {
         let expression = "-1.1";
-        let expect = [Primitive::Number(Number::Float(-1.1))];
+        let expect = [Primitive::Number(-1.1f32)];
 
         let Ok(result) = tokenize(expression) else {
             assert!(false);
@@ -311,9 +311,9 @@ mod tests {
     fn negation_expression() {
         let expression = "1 + -1";
         let expect = [
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(-1)),
+            Primitive::Number(-1f32),
         ];
 
         let Ok(result) = tokenize(expression) else {
@@ -353,9 +353,9 @@ mod tests {
         let expression = "(1 + 1)";
         let expect = [
             Primitive::Brace(Brace::Start),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Operator(Operator::Addition),
-            Primitive::Number(Number::Integer(1)),
+            Primitive::Number(1f32),
             Primitive::Brace(Brace::End),
         ];
 
