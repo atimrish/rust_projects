@@ -36,3 +36,56 @@ fn expr(primitives: &[Primitive]) -> f32 {
         SplitExressionResult::Number(n) => return n,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_primitive() {
+        match solve("1") {
+            Ok(n) => assert_eq!(n, 1f32),
+            Err(_) => assert!(false),
+        }
+    }
+
+    #[test]
+    fn simple_addition() {
+        match solve("1 + 2") {
+            Ok(n) => assert_eq!(n, 3f32),
+            Err(_) => assert!(false),
+        }
+    }
+
+    #[test]
+    fn simple_subtraction() {
+        match solve("1 - 2") {
+            Ok(n) => assert_eq!(n, -1f32),
+            Err(_) => assert!(false),
+        }
+    }
+
+    #[test]
+    fn simple_multiplication() {
+        match solve("2 * 2") {
+            Ok(n) => assert_eq!(n, 4f32),
+            Err(_) => assert!(false),
+        }
+    }
+
+    #[test]
+    fn simple_division() {
+        match solve("4 / 2") {
+            Ok(n) => assert_eq!(n, 2f32),
+            Err(_) => assert!(false),
+        }
+    }
+
+    #[test]
+    fn simple_exponentiation() {
+        match solve("2 ^ 3") {
+            Ok(n) => assert_eq!(n, 8f32),
+            Err(_) => assert!(false),
+        }
+    }
+}

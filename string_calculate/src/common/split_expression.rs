@@ -56,7 +56,10 @@ pub fn split_expression<'a>(primitives: &'a [Primitive]) -> SplitExressionResult
             }
             Primitive::Brace(Brace::Start) => match braces_stack.pop() {
                 Some(_) => {
-                    state = SplitExpressionState::Default;
+                    if braces_stack.is_empty() {
+                        state = SplitExpressionState::Default;
+                    }
+
                     continue;
                 }
                 None => {
